@@ -1,0 +1,21 @@
+{
+  "name": "leash-agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "tick": "tsx src/tick.ts",
+    "topic": "tsx src/createTopic.ts",
+    "approve": "tsx src/owner.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "@hashgraph/sdk": "^2.81.0",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

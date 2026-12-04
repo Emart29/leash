@@ -16,6 +16,11 @@
   "policy": {
     "maxSlippageBps": 100,
     "cooldownSeconds": 60,
-    "tUSD": { "autoLimit": "25", "hardLimit": "250", "dailyCap": "500" }
-  }
+    "tUSD": {
+      "autoLimit": "25",
+      "hardLimit": "250",
+      "dailyCap": "500"
+    }
+  },
+  "hcsTopicId": "0.0.11725586"
 }
