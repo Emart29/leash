@@ -3,15 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "tick": "tsx src/tick.ts",
-    "topic": "tsx src/createTopic.ts",
-    "approve": "tsx src/owner.ts",
+    "tick": "node --env-file-if-exists=.env --import tsx src/tick.ts",
+    "topic": "node --env-file-if-exists=.env --import tsx src/createTopic.ts",
+    "approve": "node --env-file-if-exists=.env --import tsx src/owner.ts",
     "typecheck": "tsc --noEmit",
-    "mover": "tsx src/mover.ts",
-    "treasury:setup": "tsx src/treasury/setup.ts",
-    "payout": "tsx src/treasury/payout.ts",
-    "ens:setup": "tsx src/ens/setup.ts",
-    "ens:scope-test": "tsx src/ens/scopeTest.ts"
+    "mover": "node --env-file-if-exists=.env --import tsx src/mover.ts",
+    "treasury:setup": "node --env-file-if-exists=.env --import tsx src/treasury/setup.ts",
+    "payout": "node --env-file-if-exists=.env --import tsx src/treasury/payout.ts",
+    "ens:setup": "node --env-file-if-exists=.env --import tsx src/ens/setup.ts",
+    "ens:scope-test": "node --env-file-if-exists=.env --import tsx src/ens/scopeTest.ts"
   },
   "dependencies": {
     "@bloxchain/contracts": "2.0.0",
