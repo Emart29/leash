@@ -64,6 +64,8 @@ One agent step (`npm run tick`):
 4. **Act.** The agent simulates the trade against the vault, then sends it with the record's keccak hash. The vault runs it, queues it for the owner, or reverts with the rule it broke. The outcome is logged too.
 5. **Report.** The agent updates `agent-status` on `trader.leashai.eth`.
 
+A [GitHub Actions schedule](.github/workflows/agent.yml) runs this step every 30 minutes, so the live demo keeps making real decisions.
+
 ```mermaid
 sequenceDiagram
     participant A as Agent
@@ -132,6 +134,8 @@ The Ethereum treasury is a **BasicAccount** minted from the official **BasicFact
 | Owner signs a 150 tUSD payout, agent broadcasts it | [executed](https://eth-sepolia.blockscout.com/tx/0x392bf20e2a0bb15804a6b9e26cc632094b11815884549597344e0b4aad695abe) |
 | Owner signs a payout of a token that is not whitelisted | [refused: `TargetNotWhitelisted`](https://eth-sepolia.blockscout.com/tx/0x6f365462a3aae4cbc53e37c65da8d61eb85c0daea7766c09663ca3e3f0337902) |
 | Agent signs its own payout | [refused: `SignerNotAuthorized`](https://eth-sepolia.blockscout.com/tx/0xe86899ba13d4dd5970aab81c34cf21fa02f779d55d8c8dd11f4087534e1c365b) |
+
+Builder feedback: sent to the Particle CS team on the ETHGlobal Discord, because the Bloxchain Builder Feedback Form's network grid requires an answer on every row and would not accept a Sepolia-only deployment.
 
 ## Run it
 
