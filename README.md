@@ -135,7 +135,7 @@ The Ethereum treasury is a **BasicAccount** minted from the official **BasicFact
 | Owner signs a payout of a token that is not whitelisted | [refused: `TargetNotWhitelisted`](https://eth-sepolia.blockscout.com/tx/0x6f365462a3aae4cbc53e37c65da8d61eb85c0daea7766c09663ca3e3f0337902) |
 | Agent signs its own payout | [refused: `SignerNotAuthorized`](https://eth-sepolia.blockscout.com/tx/0xe86899ba13d4dd5970aab81c34cf21fa02f779d55d8c8dd11f4087534e1c365b) |
 
-Builder feedback: sent to the Particle CS team on the ETHGlobal Discord, because the Bloxchain Builder Feedback Form's network grid requires an answer on every row and would not accept a Sepolia-only deployment.
+Builder feedback: Bloxchain Builder Feedback Form completed (and shared with the Particle CS team on the ETHGlobal Discord).
 
 ## Run it
 
