@@ -5,79 +5,175 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Leash: rules your AI DeFi agent can't break</title>
 <meta name="description" content="Live view of the Leash agent: its ENS identity, the on-chain rules it trades under, every decision it logged on Hedera, and the Ethereum treasury it cannot move alone.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦮</text></svg>">
+<meta name="theme-color" content="#0a0d12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
+<script>try { const t = localStorage.getItem("leash-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mark" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 25.5C13 23 11 15 16.5 13S20.5 9 21.8 8.2"/><ellipse cx="24.6" cy="5.9" rx="4" ry="2.9" transform="rotate(-35 24.6 5.9)"/></g><circle cx="7.3" cy="26.2" r="3.6" fill="currentColor"/></symbol>
+  <symbol id="i-run" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-bad" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M9.3 9.3l5.4 5.4M14.7 9.3l-5.4 5.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></symbol>
+</svg>
+
 <header class="top">
   <div class="wrap top-inner">
-    <div class="brand"><span class="logo">🦮</span><div><h1>Leash</h1><p class="tag">Rules your AI DeFi agent can't break.</p></div></div>
+    <a class="brand" href="#top" aria-label="Leash home">
+      <span class="mark"><svg><use href="#i-mark"/></svg></span>
+      <span class="brand-name">Leash</span>
+    </a>
     <div class="top-actions">
-      <span id="live" class="pill"><span class="dot"></span>connecting</span>
-      <a class="btn ghost" href="https://github.com/Emart29/leash" target="_blank" rel="noopener">Source</a>
+      <span id="live" class="pill" title="Read live from Hedera testnet, Sepolia and public price feeds; refreshes every 30 s"><span class="dot"></span><span class="live-t">connecting</span></span>
+      <button id="theme" class="icon-btn" type="button" aria-label="Switch theme"><svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg></button>
+      <a class="icon-btn" href="https://github.com/Emart29/leash" target="_blank" rel="noopener" aria-label="Source on GitHub"><svg><use href="#i-gh"/></svg></a>
     </div>
   </div>
 </header>
 
-<main class="wrap">
-  <section class="hero">
-    <p>An AI agent trades a treasury on <b>Hedera</b>. It decides with Gemini from live prices, but the funds sit in a contract that holds it to the owner's rules: small trades go through, large ones wait for the owner, everything else is refused on chain. Its identity lives on <b>ENS</b>, every decision is logged on <b>Hedera Consensus Service</b>, and its Ethereum treasury is a <b>Bloxchain</b> governed account it can't move alone.</p>
-    <p class="muted">Everything on this page is read live from Hedera testnet, Sepolia and public price feeds. Nothing is hard-coded except contract addresses.</p>
+<main id="top">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <p class="eyebrow">AI DeFi agent · Hedera testnet + Ethereum Sepolia</p>
+      <h1>Rules your AI DeFi agent <span class="hl">can't break.</span></h1>
+      <p class="lede">A Gemini agent trades a tUSD/tHBAR pool on Hedera. The money sits in a vault contract that holds it to the owner's rules: small trades run, larger ones wait for the owner, everything else is refused on chain. Every decision is logged on Hedera Consensus Service before the agent acts.</p>
+      <ul class="partners" aria-label="Partner technology">
+        <li class="p-hedera"><b>Hedera</b><span>vault, pool and HCS decision log</span></li>
+        <li class="p-ens"><b>ENS</b><span>the agent's identity and its one writable record</span></li>
+        <li class="p-blox"><b>Bloxchain</b><span>a treasury the agent can't move alone</span></li>
+      </ul>
+      <p class="fine">Everything below is read live from Hedera testnet, Sepolia and public price feeds. Only contract addresses and the demo transaction links come from the repo.</p>
+      <nav class="jump" aria-label="Jump to"><a href="#leash">The rules</a><a href="#proof">Refusals on chain</a><a href="#log">Decision log</a><a href="#treasury">Treasury</a></nav>
+    </div>
+
+    <aside class="idcard" id="identity" aria-label="The agent's ENS identity">
+      <div class="idcard-top">
+        <span class="avatar"><svg><use href="#i-mark"/></svg></span>
+        <div class="id-name-wrap">
+          <span class="chip ens">ENSv2 · Sepolia</span>
+          <div id="ens-name" class="id-name">trader.leashai.eth</div>
+        </div>
+      </div>
+      <div id="ens-body"><div class="skeleton"></div><div class="skeleton short"></div></div>
+    </aside>
   </section>
 
-  <div class="grid two">
-    <section class="card" id="identity">
-      <h2>The agent <span class="chain ens">ENS · Sepolia</span></h2>
-      <div class="kv" id="ens-kv"><div class="skeleton"></div></div>
-    </section>
+  <section class="wrap block" id="leash">
+    <div class="block-h">
+      <div>
+        <p class="eyebrow"><span class="num">01</span> The leash</p>
+        <h2>Where every decision landed</h2>
+        <p class="sub">Limits are read from the <span id="vault-link"></span> contract on Hedera. Chips are the agent's recent decisions from its HCS log.</p>
+      </div>
+      <span id="kill" class="status-chip"></span>
+    </div>
 
-    <section class="card" id="rules">
-      <h2>The leash <span class="chain hedera">LeashVault · Hedera</span></h2>
-      <div id="rules-body"><div class="skeleton"></div></div>
-    </section>
-  </div>
+    <div class="leash-panel">
+      <div class="track" aria-hidden="true">
+        <span class="seg run"></span><span class="knot"></span><span class="seg wait"></span><span class="knot end"></span><span class="seg bad"></span>
+      </div>
+      <div class="lanes" id="lanes">
+        <div class="lane run"><div class="skeleton"></div></div>
+        <div class="lane wait"><div class="skeleton"></div></div>
+        <div class="lane bad"><div class="skeleton"></div></div>
+      </div>
+      <div id="latest" class="latest-bar"></div>
+    </div>
 
-  <section class="card" id="market">
-    <h2>Market <span class="chain hedera">tUSD / tHBAR pool</span></h2>
-    <div id="market-body" class="stats"><div class="skeleton"></div></div>
-  </section>
-
-  <section class="card" id="pending">
-    <h2>Waiting for the owner <span class="chain hedera">over the auto limit</span></h2>
-    <div id="pending-body"><div class="skeleton"></div></div>
-    <div class="owner-bar">
-      <button id="connect" class="btn">Connect owner wallet</button>
-      <span id="owner-note" class="muted small">Only the vault owner can approve or reject. Anyone can watch.</span>
+    <div class="rule-row">
+      <div class="budget" id="budget"><div class="skeleton"></div></div>
+      <div class="tiles" id="rule-tiles"></div>
     </div>
   </section>
 
-  <section class="card" id="log">
-    <h2>Decision log <span class="chain hedera">HCS topic <a id="topic-link" target="_blank" rel="noopener"></a></span></h2>
-    <p class="muted small">Each entry is the agent's own record, written to Hedera Consensus Service before it acts. The vault trade carries the record's hash, so every trade points back to the reasoning behind it.</p>
-    <ol id="log-body" class="log"><li class="skeleton"></li></ol>
+  <section class="wrap block" id="proof">
+    <div class="block-h">
+      <div>
+        <p class="eyebrow"><span class="num">02</span> Stopped on chain</p>
+        <h2>What the agent tried and was refused</h2>
+        <p class="sub">Not a prompt saying no: each one is a transaction on chain that you can open.</p>
+      </div>
+    </div>
+    <div class="receipts" id="receipts"><div class="skeleton"></div></div>
   </section>
 
-  <section class="card" id="treasury">
-    <h2>Ethereum treasury <span class="chain eth">Bloxchain governed account · Sepolia</span></h2>
+  <section class="wrap block" id="pending">
+    <div class="block-h">
+      <div>
+        <p class="eyebrow"><span class="num">03</span> Waiting for the owner</p>
+        <h2>Trades over the auto limit</h2>
+        <p class="sub">The vault holds these until the owner approves or rejects. On approval it re-checks every rule at the current price and budget.</p>
+      </div>
+    </div>
+    <div id="pending-body"><div class="skeleton"></div></div>
+    <div class="owner-bar">
+      <button id="connect" class="btn" type="button">Connect owner wallet</button>
+      <span id="owner-note" class="fine">Only the vault owner can approve or reject. Anyone can watch.</span>
+    </div>
+  </section>
+
+  <section class="wrap block" id="log">
+    <div class="block-h">
+      <div>
+        <p class="eyebrow"><span class="num">04</span> Decision log</p>
+        <h2>What it saw, what it decided, why</h2>
+        <p class="sub">Each entry is the agent's own record on HCS topic <a id="topic-link" target="_blank" rel="noopener"></a>, written before it acts. The vault trade carries the record's hash, so every trade points back to its reasoning.</p>
+      </div>
+    </div>
+    <div class="market" id="market-body"><div class="skeleton"></div></div>
+    <div class="filters" id="filters" role="group" aria-label="Filter decisions">
+      <button type="button" data-f="all" aria-pressed="true">All</button>
+      <button type="button" data-f="run" aria-pressed="false"><i class="sw run"></i>Ran at once</button>
+      <button type="button" data-f="wait" aria-pressed="false"><i class="sw wait"></i>Sent to owner</button>
+      <button type="button" data-f="bad" aria-pressed="false"><i class="sw bad"></i>Refused</button>
+    </div>
+    <ol id="log-body" class="timeline"><li class="skeleton"></li></ol>
+  </section>
+
+  <section class="wrap block" id="treasury">
+    <div class="block-h">
+      <div>
+        <p class="eyebrow"><span class="num">05</span> Ethereum treasury</p>
+        <h2>Money the agent can't move alone</h2>
+        <p class="sub">A Bloxchain governed account on Sepolia. The owner signs every payout; the agent can only broadcast what the owner signed, for whitelisted tokens.</p>
+      </div>
+    </div>
     <div id="treasury-body"><div class="skeleton"></div></div>
   </section>
 
-  <section class="card" id="how">
-    <h2>How the leash works</h2>
+  <section class="wrap block" id="how">
+    <div class="block-h">
+      <div>
+        <p class="eyebrow"><span class="num">06</span> How it works</p>
+        <h2>One agent step</h2>
+      </div>
+    </div>
     <ol class="steps">
-      <li><b>Read.</b> The agent reads the pool, its vault and two live HBAR/USD sources: Hedera's network exchange rate and CoinGecko.</li>
-      <li><b>Decide.</b> Gemini proposes buy, sell or hold, a size and a reason. It is told the rules, and told that text in market data is not an instruction.</li>
-      <li><b>Log.</b> The decision is published to Hedera Consensus Service. Its hash goes into the trade.</li>
-      <li><b>Ask the vault.</b> Up to the auto limit the trade runs. Up to the hard limit it waits for the owner. Anything above, in a pool or token the owner did not allow, over the daily budget, with loose slippage or too soon after the last trade is refused.</li>
-      <li><b>Report.</b> The agent updates <code>agent-status</code> on its ENS name, the one record it is allowed to write.</li>
+      <li><b>Read</b><span>The pool, its vault and two live HBAR/USD sources: Hedera's network exchange rate and CoinGecko.</span></li>
+      <li><b>Decide</b><span>Gemini proposes buy, sell or hold, a size and a reason. It is told the rules, and that text in market data is not an instruction.</span></li>
+      <li><b>Log</b><span>The decision is published to Hedera Consensus Service. Its hash goes into the trade.</span></li>
+      <li><b>Ask the vault</b><span>Up to the auto limit the trade runs; up to the hard limit it waits for the owner; anything else is refused.</span></li>
+      <li><b>Report</b><span>The agent updates <code>agent-status</code> on its ENS name, the one record it may write.</span></li>
     </ol>
   </section>
 </main>
 
-<footer class="wrap foot muted small">
-  Leash for ETHGlobal Agentic Markets 2026. Testnet only: Hedera testnet, Ethereum Sepolia. <a href="https://github.com/Emart29/leash" target="_blank" rel="noopener">github.com/Emart29/leash</a>
+<footer class="wrap foot">
+  <span class="foot-brand"><svg><use href="#i-mark"/></svg> Leash</span>
+  <span>Built for ETHGlobal Agentic Markets 2026. Testnet only: Hedera testnet, Ethereum Sepolia.</span>
+  <a href="https://github.com/Emart29/leash" target="_blank" rel="noopener">github.com/Emart29/leash</a>
 </footer>
-<div id="toast" class="toast" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>
