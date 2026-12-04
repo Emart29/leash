@@ -195,4 +195,15 @@ deployments/          addresses and demo transactions
 
 ## Built with AI assistance
 
-ETHGlobal asks for disclosure. I designed Leash, chose the stack and rules, ran every deployment and reviewed the code. I used Claude Code (Anthropic) as a coding assistant to write and refactor parts of the contracts, tests, agent scripts and dashboard, and to read partner documentation. The agent itself uses Google Gemini at runtime to make its trading decisions. The demo video narration is my own voice.
+ETHGlobal asks for clear attribution, so here it is in full.
+
+- **Emmanuel Chinonso Nwanguma** defined the product, the guardrail rules and limits, the partner choices and the demo; made the design calls and reviewed the results; set up the accounts, wallets and keys; and recorded the narration of the demo video.
+- **Claude Code (Anthropic)** wrote most of the code and text under that direction:
+  - contracts and tests: `src/`, `test/`, `script/`;
+  - the agent and its partner integrations: `agent/src/` (Hedera agent loop, Gemini prompt, HCS log, owner tools, the Bloxchain treasury in `agent/src/treasury/`, the ENS names and records in `agent/src/ens/`);
+  - the dashboard in `docs/` (redesigned twice by a Claude Code design sub-agent from Emmanuel's feedback); `docs/vendor/viem.js` is the public viem library, bundled unchanged;
+  - this README, the deployment files and the GitHub Actions workflows;
+  - the demo video edit (screen recording with Playwright, subtitles with ffmpeg) and the submission images.
+- **Google Gemini** runs inside the product as the agent's decision model.
+
+No spec-driven tools were used. The commit history shows the build step by step.
