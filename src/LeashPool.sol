@@ -17,7 +17,9 @@ contract LeashPool {
     uint256 private constant FEE_BPS = 30;
 
     event LiquidityAdded(address indexed provider, uint256 amount0, uint256 amount1);
-    event Swap(address indexed sender, address indexed tokenIn, uint256 amountIn, uint256 amountOut, address indexed to);
+    event Swap(
+        address indexed sender, address indexed tokenIn, uint256 amountIn, uint256 amountOut, address indexed to
+    );
 
     error UnknownToken(address token);
     error ZeroAmount();
