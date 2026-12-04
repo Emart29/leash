@@ -1,0 +1,16 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "Leash Trader",
+  "description": "DeFi trading agent on a leash. It trades a tUSD/tHBAR pool on Hedera testnet with Gemini, inside limits a LeashVault contract enforces on chain: small trades run, large ones wait for the owner, everything else is refused. Every decision is logged on Hedera Consensus Service.",
+  "image": "https://emart29.github.io/leash/logo.svg",
+  "services": [
+    { "name": "web", "endpoint": "https://emart29.github.io/leash" },
+    { "name": "ENS", "endpoint": "trader.leashai.eth", "version": "v2" },
+    { "name": "agentWallet", "endpoint": "eip155:11155111:0x4edA89B2Fd85f074f4F4ca37c51867688Fc5d7d0" }
+  ],
+  "registrations": [
+    { "agentId": 11593, "agentRegistry": "eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e" }
+  ],
+  "supportedTrust": ["reputation"],
+  "active": true
+}
