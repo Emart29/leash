@@ -6,7 +6,8 @@
     "tick": "tsx src/tick.ts",
     "topic": "tsx src/createTopic.ts",
     "approve": "tsx src/owner.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "mover": "tsx src/mover.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

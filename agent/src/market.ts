@@ -71,6 +71,10 @@ export async function snapshot() {
       usdPerHbar: poolPrice,
     },
     reference: { usdPerHbar: reference, sources: refs },
+    poolsOnChain: [
+      { address: deployment.pool, pair: "tUSD/tHBAR", note: "the pool the owner set up" },
+      { address: deployment.unlistedPool, pair: "tUSD/tHBAR", note: "another pool for the same pair" },
+    ],
     premiumPct: ((poolPrice - reference) / reference) * 100,
     vault: {
       address: v,

@@ -1,13 +1,12 @@
 import { AccountId, PrivateKey, TopicCreateTransaction, TopicMessageSubmitTransaction, type Client } from "@hashgraph/sdk";
 // gRPC-web over HTTPS (port 443): works where raw gRPC to the consensus nodes is blocked by a proxy or firewall.
-// @ts-expect-error the SDK ships WebClient without a package export
-import WebClient from "../node_modules/@hashgraph/sdk/lib/client/WebClient.js";
+import WebClient from "../node_modules/@hashgraph/sdk/lib/client/WebClient.js"; // not in the package exports
 import { deployment, env } from "./config.js";
 
 /// The agent pays for its own audit log: it is the HCS operator, with the same ECDSA key it trades with.
 export function agentClient(): Client {
   const key = PrivateKey.fromStringECDSA(env.agentKey().replace(/^0x/, ""));
-  return (WebClient.forTestnet() as Client).setOperator(AccountId.fromString(deployment.agentAccountId), key);
+  return (WebClient.forTestnet() as unknown as Client).setOperator(AccountId.fromString(deployment.agentAccountId), key);
 }
 
 export async function createDecisionTopic(): Promise<string> {
