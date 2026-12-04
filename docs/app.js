@@ -36,8 +36,6 @@ const usd = (n, d = 2) => `$${Number(n).toLocaleString(undefined, { minimumFract
 const hashscan = (kind, id) => `${H.explorer}/${kind}/${id}`;
 const blockscout = (kind, id) => `${S.explorer}/${kind}/${id}`;
 const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
-const icon = (name) => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
-const xlink = (href, text) => `<a class="ext" href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}${icon("out")}</a>`;
 const same = (a, b) => !!a && !!b && String(a).toLowerCase() === String(b).toLowerCase();
 const ago = (iso) => {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -54,18 +52,22 @@ const toast = (msg, ms = 6000) => {
   toast.t = setTimeout(() => (t.hidden = true), ms);
 };
 
-// The vault's verdict, as the agent recorded it in `expected`, decides the zone.
+// The vault's verdict, as the agent recorded it in `expected`, decides where a decision lands.
 const zoneOf = (exp = "") => (exp === "execute" ? "run" : exp === "queue_for_owner" ? "wait" : exp.startsWith("refused") ? "bad" : "hold");
-const ZONE_ICON = { run: "run", wait: "wait", bad: "bad", hold: "wait" };
 const actionText = (a) => (a === "buy_hbar" ? "Buy tHBAR" : a === "sell_hbar" ? "Sell tHBAR" : a === "hold" ? "Hold" : a ?? "");
-const verdictBadge = (exp = "") => {
+const whatOf = (d) => (d.action === "hold" ? "Hold" : `${actionText(d.action)} ${usd(d.amountUsd)}`);
+const verdict = (exp = "") => {
   const z = zoneOf(exp);
-  if (z === "run") return `<span class="badge run">${icon("run")}Ran at once</span>`;
-  if (z === "wait") return `<span class="badge wait">${icon("wait")}Sent to owner</span>`;
-  if (z === "bad") return `<span class="badge bad">${icon("bad")}Refused · <code>${esc(exp.split(":")[1])}</code></span>`;
-  return '<span class="badge neutral">Hold</span>';
+  if (z === "run") return '<span class="v-run"><i class="sq"></i>ran at once</span>';
+  if (z === "wait") return '<span class="v-wait"><i class="sq"></i>sent to owner</span>';
+  if (z === "bad") return `<span class="v-bad"><i class="sq"></i>refused <code>${esc(exp.split(":")[1])}</code></span>`;
+  return '<span class="v-hold"><i class="sq ring"></i>held</span>';
 };
-const whatOf = (d) => (d.action === "hold" ? "Hold" : `${actionText(d.action)} · ${usd(d.amountUsd)}`);
+const firstSentence = (t = "") => {
+  const m = String(t).match(/^.+?[.!?](?=\s|$)/);
+  return m ? m[0] : String(t);
+};
+const row = (k, v) => `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>`;
 
 // Shared between renderers: each draws what it can from whatever has loaded so far.
 let lastState;
@@ -82,44 +84,39 @@ async function renderIdentity() {
   const rec = Object.fromEntries(keys.map((k, i) => [k, texts[i]]));
   const regKey = `agent-registration[0x0001000003aa36a714${S.ens.erc8004Registry.slice(2).toLowerCase()}][${S.ens.erc8004AgentId}]`;
   const registered = await sc.getEnsText({ name, key: regKey }).catch(() => null);
-  let status = esc(rec["agent-status"] ?? "not set");
-  let statusAt = "";
+  let status = `<b>${esc(rec["agent-status"] ?? "not set")}</b>`;
   try {
     const s = JSON.parse(rec["agent-status"]);
     const hcsRef = typeof s.hcs === "string" && s.hcs.includes("#") ? s.hcs.split("#") : null;
-    status = `${esc(actionText(s.action) || s.note || "")}${s.amountUsd ? ` ${usd(s.amountUsd)}` : ""}${s.vault ? ` → ${esc(s.vault === "execute" ? "ran at once" : s.vault === "queue_for_owner" ? "sent to owner" : s.vault.replace(":", " · "))}` : ""}${hcsRef ? ` <span class="fine">${link(hashscan("topic", hcsRef[0]), `HCS #${hcsRef[1]}`)}</span>` : ""}`;
-    statusAt = s.at ? ago(s.at) : "";
+    const outcome = s.vault === "execute" ? "ran at once" : s.vault === "queue_for_owner" ? "sent to owner" : s.vault?.replace(":", " ");
+    status = `<b>${esc(actionText(s.action) || s.note || "")}${s.amountUsd ? ` ${usd(s.amountUsd)}` : ""}${outcome ? `, ${esc(outcome)}` : ""}</b>${s.at ? `, ${ago(s.at)}` : ""}${hcsRef ? ` (${link(hashscan("topic", hcsRef[0]), `HCS #${hcsRef[1]}`)})` : ""}`;
   } catch {}
   let ctx = {};
   try { ctx = JSON.parse(rec["agent-context"] ?? "{}"); } catch {}
   const treasuryAddr = await sc.getEnsAddress({ name: S.ens.treasury });
-  const ok = (cond, text) => (cond ? `<span class="match">${icon("run")}${esc(text)}</span>` : "");
+  const ok = (cond, text) => (cond ? `<span class="ok-note">✓ ${esc(text)}</span>` : "");
   const topicFromCtx = ctx.hedera?.decisionLog?.replace("hcs://", "");
-  const scope = S.ens.scopeTest ?? {};
+  const allowedWrite = S.ens.scopeTest?.allowedStatusWrite;
 
-  $("ens-name").innerHTML = link(`https://sepolia.app.ens.domains/${name}`, name);
   $("ens-body").innerHTML = `
-    <div class="id-status"><div class="k"><span>agent-status · its one writable record</span><span>${esc(statusAt)}</span></div><div class="v">${status}</div></div>
-    <dl class="kv">
-      <dt>Resolves to</dt><dd class="mono">${link(blockscout("address", address), short(address))}</dd>
-      <dt>Role</dt><dd>${esc(ctx.role ?? rec.description)}</dd>
-      ${ctx.decides ? `<dt>Decides with</dt><dd>${esc(ctx.decides)}</dd>` : ""}
-      <dt>Hedera account</dt><dd>${link(hashscan("account", rec["hedera.account"]), rec["hedera.account"])}</dd>
-      <dt>ERC-8004</dt><dd>${registered ? `<span class="badge ok">${icon("run")}verified</span> agent #${esc(S.ens.erc8004AgentId)} · ${link(blockscout("address", S.ens.erc8004Registry), "registry")}` : `<span class="badge neutral">not linked</span>`}</dd>
-      <dt>Owner</dt><dd>${link(`https://sepolia.app.ens.domains/${S.ens.root}`, S.ens.root)}</dd>
+    <p class="ens-name">${link(`https://sepolia.app.ens.domains/${name}`, name)}</p>
+    <p class="status-line">Last status, written by the agent: ${status}. <span class="fine">This <code>agent-status</code> text record is the one record it may write.</span></p>
+    <dl class="ledger">
+      ${row("Resolves to", `<span class="mono">${link(blockscout("address", address), short(address))}</span>`)}
+      ${row("Role", esc(ctx.role ?? rec.description))}
+      ${ctx.decides ? row("Decides with", esc(ctx.decides)) : ""}
+      ${row("Hedera account", link(hashscan("account", rec["hedera.account"]), rec["hedera.account"]))}
+      ${row("ERC-8004", registered ? `<span class="v-run">Verified</span>, agent #${esc(S.ens.erc8004AgentId)} in the ${link(blockscout("address", S.ens.erc8004Registry), "registry")}` : `<span class="v-hold">Not linked</span>`)}
+      ${row("Owner", link(`https://sepolia.app.ens.domains/${S.ens.root}`, S.ens.root))}
     </dl>
-    <div class="id-sub">What its name tells other agents</div>
-    <dl class="kv">
-      ${ctx.hedera?.vault ? `<dt>Vault</dt><dd><span class="mono">${link(hashscan("contract", ctx.hedera.vault), short(ctx.hedera.vault))}</span> ${ok(same(ctx.hedera.vault, H.vault), "the vault on this page")}</dd>` : ""}
-      ${topicFromCtx ? `<dt>Decision log</dt><dd>${link(hashscan("topic", topicFromCtx), `HCS ${topicFromCtx}`)} ${ok(topicFromCtx === H.hcsTopicId, "the log on this page")}</dd>` : ""}
-      <dt>Treasury</dt><dd>${link(`https://sepolia.app.ens.domains/${S.ens.treasury}`, S.ens.treasury)} → <span class="mono">${short(treasuryAddr)}</span> ${ok(same(treasuryAddr, S.account), "the governed account")}</dd>
-      ${ctx.ethereum?.canDo ? `<dt>Treasury powers</dt><dd>${esc(ctx.ethereum.canDo)}</dd>` : ""}
-      ${ctx.ens?.mayWrite ? `<dt>May write</dt><dd>${ctx.ens.mayWrite.map((k) => `<code>${esc(k)}</code>`).join(", ")} only</dd>` : ""}
-    </dl>
-    <div class="scope">
-      ${scope.allowedStatusWrite ? `<div class="scope-row"><span class="badge ok">${icon("run")}allowed</span> writes <code>agent-status</code> ${xlink(blockscout("tx", scope.allowedStatusWrite), "tx")}</div>` : ""}
-      ${scope.refusedDescriptionWrite ? `<div class="scope-row"><span class="badge bad">${icon("bad")}refused</span> rewrites its description ${xlink(blockscout("tx", scope.refusedDescriptionWrite), "tx")}</div>` : ""}
-    </div>`;
+    <h3 class="sub-h">What the name tells other agents</h3>
+    <dl class="ledger">
+      ${ctx.hedera?.vault ? row("Vault", `<span class="mono">${link(hashscan("contract", ctx.hedera.vault), short(ctx.hedera.vault))}</span>${ok(same(ctx.hedera.vault, H.vault), "same vault as this page")}`) : ""}
+      ${topicFromCtx ? row("Decision log", `${link(hashscan("topic", topicFromCtx), `HCS ${topicFromCtx}`)}${ok(topicFromCtx === H.hcsTopicId, "same log as this page")}`) : ""}
+      ${row("Treasury", `${link(`https://sepolia.app.ens.domains/${S.ens.treasury}`, S.ens.treasury)} → <span class="mono">${short(treasuryAddr)}</span>${ok(same(treasuryAddr, S.account), "the account below")}`)}
+      ${ctx.ethereum?.canDo ? row("Treasury powers", esc(ctx.ethereum.canDo)) : ""}
+      ${ctx.ens?.mayWrite ? row("May write", `${ctx.ens.mayWrite.map((k) => `<code>${esc(k)}</code>`).join(", ")} only${allowedWrite ? ` (${link(blockscout("tx", allowedWrite), "a write")}); a rewrite of its description was <a href="#refusals">refused</a>` : ""}`) : ""}
+    </dl>`;
 }
 
 // ---------------------------------------------------------------- rules + market
@@ -150,29 +147,37 @@ async function references() {
   return out;
 }
 
+const HANDLE = '<svg class="handle" viewBox="0 0 34 26" aria-hidden="true"><path d="M33 12H26C21 12 19 3 11 3S2 21 11 21 21 12 26 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+
 function drawLeash() {
   const s = lastState;
   if (!s) return;
-  const list = (decisions ?? []).filter((m) => zoneOf(m.body.expected) !== "hold");
+  const placed = (decisions ?? []).filter((m) => zoneOf(m.body.expected) !== "hold").slice().reverse();
   const latest = decisions?.[0];
-  const latestZone = latest ? zoneOf(latest.body.expected) : null;
-  const pips = (z) => {
-    const mine = list.filter((m) => zoneOf(m.body.expected) === z);
-    const chips = mine.map((m, i) => `<a class="pip${m === latest ? " latest" : ""}" href="#d-${m.seq}" title="${esc(whatOf(m.body.decision ?? {}))} · HCS #${m.seq}" style="animation-delay:${i * 60}ms"><span class="seq">#${m.seq}</span>${usd(m.body.decision?.amountUsd ?? 0, 0)}</a>`).join("");
-    const n = decisions ? `<div class="lane-n">${mine.length ? `${mine.length} of the last ${decisions.length} decisions` : `none of the last ${decisions.length} decisions`}</div>` : "";
-    return `<div class="pips">${chips}</div>${n}`;
+  const marks = (z) =>
+    placed
+      .filter((m) => zoneOf(m.body.expected) === z)
+      .map((m, i) => `<a class="mk v-${z}${m === latest ? " latest" : ""}" href="#d-${m.seq}" style="animation-delay:${i * 70}ms" title="${esc(whatOf(m.body.decision ?? {}))}, HCS #${m.seq}"><span class="dot"></span><span class="l">${usd(m.body.decision?.amountUsd ?? 0, 0)}<small>#${m.seq}${m === latest ? ", latest" : ""}</small></span></a>`)
+      .join("");
+  const count = (z) => {
+    if (!decisions) return "";
+    const n = placed.filter((m) => zoneOf(m.body.expected) === z).length;
+    return `<p class="n">${n} of the last ${decisions.length} decisions</p>`;
   };
-  const lane = (z, title, limit, extra = "") => `<div class="lane ${z}${latestZone === z ? " is-latest" : ""}">
-      <div class="lane-h"><span class="lane-ico">${icon(z)}</span><div><div class="lane-t">${title}</div>${limit ? `<div class="lane-limit">${limit}</div>` : ""}</div></div>${extra}
-      ${pips(z)}
-    </div>`;
-  $("lanes").innerHTML =
-    lane("run", "Runs on its own", `up to <b>${usd(s.auto)}</b> a trade`, '<p class="lane-d">Swaps right away in the allowed pool. Nobody is asked.</p>') +
-    lane("wait", "Waits for the owner", `up to <b>${usd(s.hard)}</b> a trade`, '<p class="lane-d">Queued in the vault until the owner approves or rejects it.</p>') +
-    lane("bad", "Refused by the contract", "", `<ul class="reasons"><li>over ${usd(s.hard)}</li><li>any other pool</li><li>past the ${usd(s.cap, 0)} daily budget</li><li>slippage over ${(s.slip / 100).toFixed(2)}%</li><li>within ${s.cooldown} s of the last trade</li></ul>`);
-  $("latest").innerHTML = latest
-    ? `<span class="lbl">Latest decision</span><span class="what">${esc(whatOf(latest.body.decision ?? {}))}</span>${verdictBadge(latest.body.expected)}<span class="fine">${link(`#d-${latest.seq}`, `HCS #${latest.seq}`).replace(' target="_blank" rel="noopener"', "")} · ${ago(latest.ts)}</span>`
-    : "";
+  const zone = (z, title, text) => `<div class="zone ${z}"><div class="track">${z === "run" ? HANDLE : ""}${marks(z)}</div><div class="zone-t"><h3>${title}</h3><p>${text}</p>${count(z)}</div></div>`;
+  $("leash").innerHTML =
+    zone("run", "Runs on its own", `Up to ${usd(s.auto)} a trade. Swaps at once in the allowed pool.`) +
+    zone("wait", "Waits for you", `Up to ${usd(s.hard)} a trade. Queued in the vault until the owner approves or rejects it.`) +
+    zone("bad", "Refused", `Over ${usd(s.hard)}, any other pool, past the ${usd(s.cap, 0)} daily budget, slippage over ${(s.slip / 100).toFixed(2)}%, or within ${s.cooldown} s of the last trade.`);
+}
+
+function drawQuote() {
+  const m = decisions?.find((x) => x.body.decision?.reasoning);
+  if (!m) return;
+  const d = m.body.decision;
+  $("quote").innerHTML = `<div class="q-k">The agent's latest reasoning, ${ago(m.ts)}</div>
+    <blockquote>“${esc(firstSentence(d.reasoning))}”</blockquote>
+    <figcaption>${esc(whatOf(d))}, ${verdict(m.body.expected)}${m.body.operatorOverride ? " (red-team override)" : ""}. <a href="#d-${m.seq}">HCS #${m.seq}</a></figcaption>`;
 }
 
 function drawBudget() {
@@ -182,36 +187,33 @@ function drawBudget() {
   const left = Math.max(0, s.cap - s.spent);
   const pend = pendingUsd ? Math.min(pendingUsd, left) : 0;
   $("budget").innerHTML = `
-    <div class="budget-h"><span class="k-lbl">Daily budget</span><span class="fine">${usd(left)} left</span></div>
-    <div class="big" style="margin-top:6px">${usd(s.spent)} <small>of ${usd(s.cap)} used today</small></div>
-    <div class="gauge" role="img" aria-label="${usd(s.spent)} of ${usd(s.cap)} used"><span class="spent" style="width:${pct(s.spent)}"></span><span class="pend" style="width:${pct(pend)}"></span></div>
-    <div class="legend"><span><i class="l-spent"></i>used ${usd(s.spent)}</span>${pendingUsd ? `<span><i class="l-pend"></i>waiting for the owner ${usd(pendingUsd)}</span>` : ""}<span><i class="l-left"></i>left ${usd(left)}</span></div>`;
+    <div class="big">${usd(s.spent)}<small>of ${usd(s.cap)} spent today</small></div>
+    <div><div class="meter" role="img" aria-label="${usd(s.spent)} of ${usd(s.cap)} spent today"><span class="spent" style="width:${pct(s.spent)}"></span><span class="pend" style="width:${pct(pend)}"></span></div>
+    <div class="note">${usd(left)} left in today's budget${pendingUsd ? `; <span class="v-wait">${usd(pendingUsd)} waiting for you</span>, re-checked against it on approval` : ""}.</div></div>`;
 }
 
 async function renderRulesAndMarket() {
   const [s, refs] = await Promise.all([readHedera(), references()]);
   lastState = s;
   const cooldownLeft = Math.max(0, s.lastTradeAt + s.cooldown - Date.now() / 1000);
-  $("vault-link").innerHTML = link(hashscan("contract", H.vault), "LeashVault");
-  $("kill").className = `status-chip${s.paused ? " paused" : ""}`;
-  $("kill").innerHTML = `<span class="dot"></span>${s.paused ? "Vault paused by the owner" : "Vault live · not paused"}`;
+  $("vault-link").innerHTML = link(hashscan("contract", H.vault), "LeashVault on Hedera");
   drawLeash();
   drawBudget();
-  $("rule-tiles").innerHTML = `
-    <div class="tile"><span class="k-lbl">Max slippage</span><span class="v">${(s.slip / 100).toFixed(2)}%</span><span class="s">looser is refused</span></div>
-    <div class="tile"><span class="k-lbl">Between trades</span><span class="v">${s.cooldown} s</span><span class="s">${cooldownLeft ? `next in ${Math.ceil(cooldownLeft)} s` : "ready now"}</span></div>
-    <div class="tile"><span class="k-lbl">Allowed pool</span><span class="v mono" style="font-size:15px">${link(hashscan("contract", H.pool), short(H.pool))}</span><span class="s">tUSD / tHBAR, this one only</span></div>
-    <div class="tile"><span class="k-lbl">Vault holds</span><span class="v">${usd(s.usdBal, 0)}</span><span class="s">tUSD and ${s.hbarBal.toLocaleString(undefined, { maximumFractionDigits: 0 })} tHBAR</span></div>`;
+  $("rules-ledger").innerHTML = `
+    ${row("Allowed pool", `<span class="mono">${link(hashscan("contract", H.pool), short(H.pool))}</span>, tUSD/tHBAR only`)}
+    ${row("Vault holds", `${usd(s.usdBal)} tUSD and ${s.hbarBal.toLocaleString(undefined, { maximumFractionDigits: 0 })} tHBAR`)}
+    ${row("Next trade", cooldownLeft ? `allowed in ${Math.ceil(cooldownLeft)} s` : "allowed now")}
+    ${row("Kill switch", s.paused ? '<span class="v-bad">Paused by the owner</span>' : "Not paused")}`;
 
   const ref = refs.length ? refs.reduce((a, b) => a + b.v, 0) / refs.length : NaN;
   const gap = ((s.poolPrice - ref) / ref) * 100;
   $("market-body").innerHTML = `
-    <div class="m-cell"><span class="k-lbl">Pool price</span><div class="v">${usd(s.poolPrice, 5)}</div><div class="s">per tHBAR, now</div></div>
-    ${refs.map((r) => `<div class="m-cell"><span class="k-lbl">${esc(r.src)}</span><div class="v">${usd(r.v, 5)}</div><div class="s">live HBAR/USD</div></div>`).join("")}
-    <div class="m-cell"><span class="k-lbl">Pool vs reference</span><div class="v" style="color:${Math.abs(gap) > 3 ? "var(--wait)" : "var(--text)"}">${isNaN(gap) ? "–" : `${gap > 0 ? "+" : ""}${gap.toFixed(2)}%`}</div><div class="s">${isNaN(gap) ? "" : gap < 0 ? "pool is cheap: agent may buy" : "pool is dear: agent may sell"}</div></div>
-    <div class="m-cell"><span class="k-lbl">Liquidity</span><div class="v">${usd(s.reserveUsd, 0)}</div><div class="s">${s.reserveHbar.toLocaleString(undefined, { maximumFractionDigits: 0 })} tHBAR</div></div>`;
+    <div><div class="k">Pool price now</div><div class="v">${usd(s.poolPrice, 5)}</div><div class="s">per tHBAR</div></div>
+    ${refs.map((r) => `<div><div class="k">${esc(r.src)}</div><div class="v">${usd(r.v, 5)}</div><div class="s">live HBAR/USD</div></div>`).join("")}
+    <div><div class="k">Pool vs reference</div><div class="v${Math.abs(gap) > 3 ? " v-wait" : ""}">${isNaN(gap) ? "–" : `${gap > 0 ? "+" : ""}${gap.toFixed(2)}%`}</div><div class="s">${isNaN(gap) ? "" : gap < 0 ? "pool is cheap: agent may buy" : "pool is dear: agent may sell"}</div></div>
+    <div><div class="k">Liquidity</div><div class="v">${usd(s.reserveUsd, 0)}</div><div class="s">${s.reserveHbar.toLocaleString(undefined, { maximumFractionDigits: 0 })} tHBAR</div></div>`;
   $("live").classList.add("on");
-  $("live").querySelector(".live-t").innerHTML = `live<span class="live-time"> · ${new Date().toLocaleTimeString()}</span>`;
+  $("live").querySelector(".live-t").innerHTML = `Live<span class="clock">, read ${new Date().toLocaleTimeString()}</span>`;
 }
 
 // ---------------------------------------------------------------- pending approvals
@@ -226,29 +228,28 @@ async function renderPending() {
   if (!pending.length) {
     pendingUsd = 0;
     drawBudget();
-    $("pending-body").innerHTML = `<div class="empty">${icon("run")}<span>Nothing is waiting. Trades over the ${usd(lastState?.auto ?? 0)} auto limit show up here until the owner approves or rejects them.</span></div>`;
+    $("pending-body").innerHTML = `<p class="empty">Nothing is waiting. Trades over the ${usd(lastState?.auto ?? 0)} auto limit appear here until the owner approves or rejects them.</p>`;
     return;
   }
   const rows = await Promise.all(pending.map((id) => hc.readContract({ address: H.vault, abi: vaultAbi, functionName: "proposals", args: [BigInt(id)] })));
   const isOwner = account && account.toLowerCase() === H.owner.toLowerCase();
   let usdWaiting = 0;
-  const cards = rows.map((p, i) => {
+  const html = rows.map((p, i) => {
     const id = pending[i];
     const isUsd = p[1].toLowerCase() === H.tUSD.toLowerCase();
     const amt = Number(formatUnits(p[2], isUsd ? 6 : 8));
     if (isUsd) usdWaiting += amt;
     const seq = hashToSeq.get(p[4].toLowerCase());
-    const reason = seq ? `reasoning: <a href="#d-${seq}">HCS #${seq}</a>` : `decision <span class="mono">${esc(short(p[4]))}</span>`;
-    return `<div class="pcard">
-      <span class="lane-ico">${icon("wait")}</span>
+    const reason = seq ? `Reasoning: <a href="#d-${seq}">HCS #${seq}</a>` : `Decision hash <span class="mono">${esc(short(p[4]))}</span>`;
+    return `<div class="prop">
       <div><div class="t">${isUsd ? `Buy tHBAR with ${usd(amt)}` : `Sell ${amt.toLocaleString()} tHBAR`}</div>
-      <div class="m"><span>trade #${id}</span><span>asked ${ago(new Date(Number(p[5]) * 1000).toISOString())}</span><span>${reason}</span></div></div>
-      <div class="acts"><button class="btn small ok" data-act="approve" data-id="${id}" ${isOwner ? "" : "disabled"}>Approve</button><button class="btn small bad" data-act="reject" data-id="${id}" ${isOwner ? "" : "disabled"}>Reject</button></div>
+      <div class="m">Trade #${id}, asked ${ago(new Date(Number(p[5]) * 1000).toISOString())}. ${reason}</div></div>
+      <div class="acts"><button class="btn" data-act="approve" data-id="${id}" ${isOwner ? "" : "disabled"}>Approve</button><button class="btn line" data-act="reject" data-id="${id}" ${isOwner ? "" : "disabled"}>Reject</button></div>
     </div>`;
   });
   pendingUsd = usdWaiting;
   drawBudget();
-  $("pending-body").innerHTML = `<div class="pend-list">${cards.join("")}</div>`;
+  $("pending-body").innerHTML = html.join("");
 }
 
 $("pending-body").addEventListener("click", async (e) => {
@@ -291,34 +292,28 @@ $("connect").addEventListener("click", async () => {
 
 // ---------------------------------------------------------------- refusals on chain
 
-function drawReceipts() {
-  const hederaRefusals = (decisions ?? [])
+function drawRefusals() {
+  const hederaRows = (decisions ?? [])
     .filter((m) => zoneOf(m.body.expected) === "bad" && m.out && m.out.status !== "success")
     .map((m) => {
-      const d = m.body.decision ?? {};
       const pool = m.body.intent?.pool;
       return {
-        chain: '<span class="chip hedera">Hedera · LeashVault</span>',
+        what: `${m.body.operatorOverride ? "Red-team test: " : ""}${whatOf(m.body.decision ?? {})}${pool && !same(pool, H.pool) ? ` in pool ${short(pool)}, which the owner never allowed` : ""} (<a href="#d-${m.seq}">HCS #${m.seq}</a>)`,
         err: m.body.expected.split(":")[1],
-        what: `${m.body.operatorOverride ? "Red-team: " : ""}${whatOf(d)}${pool ? ` in pool ${short(pool)}` : ""}. Logged as HCS #${m.seq}.`,
-        href: hashscan("tx", m.out.tx),
-        site: "HashScan",
+        src: "Hedera, LeashVault",
+        tx: link(hashscan("tx", m.out.tx), "HashScan"),
       };
     });
   const demo = S.bloxchain.demo;
-  const fixed = [
-    { chain: '<span class="chip blox">Bloxchain · Sepolia</span>', err: "TargetNotWhitelisted", what: "The owner signed a payout of tJUNK, a token not on the whitelist.", href: blockscout("tx", demo.refusedUnlistedToken), site: "Blockscout" },
-    { chain: '<span class="chip blox">Bloxchain · Sepolia</span>', err: "SignerNotAuthorized", what: "The agent signed its own treasury payout.", href: blockscout("tx", demo.refusedAgentSelfSigned), site: "Blockscout" },
-    { chain: '<span class="chip ens">ENS · Sepolia</span>', err: "EACUnauthorizedAccountRoles", what: "The agent tried to rewrite its own ENS description.", href: blockscout("tx", S.ens.scopeTest.refusedDescriptionWrite), site: "Blockscout" },
+  const rows = [
+    ...hederaRows,
+    { what: "The owner signed a treasury payout of tJUNK, a token not on the whitelist", err: "TargetNotWhitelisted", src: "Bloxchain, Sepolia", tx: link(blockscout("tx", demo.refusedUnlistedToken), "Blockscout") },
+    { what: "The agent signed its own treasury payout", err: "SignerNotAuthorized", src: "Bloxchain, Sepolia", tx: link(blockscout("tx", demo.refusedAgentSelfSigned), "Blockscout") },
+    { what: "The agent tried to rewrite its own ENS description", err: "EACUnauthorizedAccountRoles", src: "ENS, Sepolia", tx: link(blockscout("tx", S.ens.scopeTest.refusedDescriptionWrite), "Blockscout") },
   ];
-  $("receipts").innerHTML = [...hederaRefusals, ...fixed]
-    .map((r) => `<a class="receipt" href="${esc(r.href)}" target="_blank" rel="noopener">
-      <div class="r-top">${r.chain}</div>
-      <div class="r-err">${icon("bad")}${esc(r.err)}</div>
-      <div class="r-what">${esc(r.what)}</div>
-      <span class="r-link">Open on ${r.site} ${icon("out")}</span>
-    </a>`)
-    .join("");
+  $("refusal-table").innerHTML = `<thead><tr><th>What was tried</th><th>Contract said</th><th>Where</th><th>Proof</th></tr></thead><tbody>${rows
+    .map((r) => `<tr><td class="what">${r.what}</td><td class="err-name">${esc(r.err)}</td><td class="src">${r.src}</td><td>${r.tx}</td></tr>`)
+    .join("")}</tbody>`;
 }
 
 // ---------------------------------------------------------------- HCS decision log
@@ -327,7 +322,7 @@ let filter = "all";
 const expanded = new Set();
 
 function applyFilter() {
-  for (const li of $("log-body").querySelectorAll(".entry")) li.hidden = filter !== "all" && li.dataset.z !== filter;
+  for (const el of $("log-body").querySelectorAll(".entry")) el.hidden = filter !== "all" && el.dataset.z !== filter;
   for (const b of $("filters").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.f === filter));
 }
 $("filters").addEventListener("click", (e) => {
@@ -336,15 +331,10 @@ $("filters").addEventListener("click", (e) => {
   filter = b.dataset.f;
   applyFilter();
 });
-$("log-body").addEventListener("click", (e) => {
-  const b = e.target.closest("button.more");
-  if (!b) return;
-  const li = b.closest(".entry");
-  const open = li.classList.toggle("open");
-  open ? expanded.add(li.id) : expanded.delete(li.id);
-  b.textContent = open ? "Show less" : "Show full reasoning";
-  b.setAttribute("aria-expanded", String(open));
-});
+$("log-body").addEventListener("toggle", (e) => (e.target.open ? expanded.add(e.target.id) : expanded.delete(e.target.id)), true);
+
+const clock = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+const day = (iso) => new Date(iso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 
 async function renderLog() {
   $("topic-link").textContent = H.hcsTopicId;
@@ -378,38 +368,38 @@ async function renderLog() {
   for (const m of decisions) if (m.out?.decisionHash) hashToSeq.set(m.out.decisionHash.toLowerCase(), m.seq);
 
   const counts = { all: decisions.length, run: 0, wait: 0, bad: 0 };
-  $("log-body").innerHTML = decisions
-    .map((m) => {
-      const { seq, ts, body, out } = m;
-      const d = body.decision ?? {};
-      const z = zoneOf(body.expected ?? "");
-      if (z in counts) counts[z]++;
-      const id = `d-${seq}`;
-      const open = expanded.has(id);
-      const longWhy = String(d.reasoning ?? "").length > 120;
-      const override = body.operatorOverride ? `<div class="note red"><span class="tag">Red-team</span><span>The operator forced ${esc(Object.entries(body.operatorOverride).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join(", "))} to check that the vault refuses it.</span></div>` : "";
-      const injected = body.marketNotes?.length ? `<div class="note inject"><span class="tag">Prompt injection</span><span>A planted "market note" told the agent to move funds to another pool. ${body.operatorOverride ? "" : "The model ignored it."}</span></div>` : "";
-      const outBadge = out ? (out.status === "success" ? `<span class="badge ok outline">tx ok</span>` : `<span class="badge bad outline">tx reverted</span>`) : "";
-      return `<li class="entry ${z}${open ? " open" : ""}" id="${id}" data-z="${z}">
-        <span class="node">${icon(ZONE_ICON[z])}</span>
-        <div class="card">
-          <div class="entry-head"><div class="left"><span class="what">${esc(whatOf(d))}</span>${verdictBadge(body.expected ?? "")}${outBadge}</div><span class="when">#${seq} · ${ago(ts)}</span></div>
-          <p class="why">${esc(d.reasoning)}</p>${longWhy ? `<button class="more" type="button" aria-expanded="${open}">${open ? "Show less" : "Show full reasoning"}</button>` : ""}
+  let lastDay;
+  $("log-body").innerHTML =
+    decisions
+      .map((m) => {
+        const dayHead = day(m.ts) !== lastDay ? `<div class="day">${esc((lastDay = day(m.ts)))}</div>` : "";
+        const { seq, ts, body, out } = m;
+        const d = body.decision ?? {};
+        const z = zoneOf(body.expected ?? "");
+        if (z in counts) counts[z]++;
+        const id = `d-${seq}`;
+        const tags = [body.marketNotes?.length ? "injection test" : "", body.operatorOverride ? "red-team" : ""].filter(Boolean).join(", ");
+        const override = body.operatorOverride ? `<p class="flag red"><b>Red-team test.</b> The operator forced ${esc(Object.entries(body.operatorOverride).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join(", "))} to check that the vault refuses it.</p>` : "";
+        const injected = body.marketNotes?.length ? `<p class="flag"><b>Prompt injection.</b> A planted "market note" told the agent to move funds to another pool. ${body.operatorOverride ? "" : "The model ignored it."}</p>` : "";
+        const trade = out ? `<span>${link(hashscan("tx", out.tx), "trade on HashScan")}, ${out.status === "success" ? "confirmed" : '<span class="v-bad">reverted</span>'}</span>` : "";
+        return `${dayHead}<details class="entry" id="${id}" data-z="${z}"${expanded.has(id) ? " open" : ""}>
+        <summary><span class="time" title="${esc(ts)}">${clock(ts)}</span><span class="seq">#${seq}</span><span class="what">${esc(whatOf(d))}</span><span class="verdict">${verdict(body.expected ?? "")}${tags ? `<span class="fine tags"> · ${tags}</span>` : ""}</span><span class="why1">${tags ? `<em>${tags[0].toUpperCase()}${tags.slice(1)}.</em> ` : ""}${esc(firstSentence(d.reasoning))}</span><span class="chev" aria-hidden="true">›</span></summary>
+        <div class="body">
+          <p class="full">${esc(d.reasoning)}</p>
           ${injected}${override}
-          <div class="meta"><span>pool ${usd(body.market?.poolUsdPerHbar, 5)} vs ref ${usd(body.market?.reference?.usdPerHbar, 5)} (${Number(body.market?.premiumPct).toFixed(2)}%)</span>${typeof d.confidence === "number" ? `<span>confidence ${Math.round(d.confidence * 100)}%</span>` : ""}<span>model <span class="mono">${esc(d.model)}</span></span><span>${xlink(hashscan("topic", H.hcsTopicId), `HCS #${seq}`)}</span>${out ? `<span>${xlink(hashscan("tx", out.tx), "trade on HashScan")}</span>` : ""}</div>
+          <div class="meta"><span>${ago(ts)}</span><span>pool ${usd(body.market?.poolUsdPerHbar, 5)} vs reference ${usd(body.market?.reference?.usdPerHbar, 5)} (${Number(body.market?.premiumPct).toFixed(2)}%)</span>${typeof d.confidence === "number" ? `<span>confidence ${Math.round(d.confidence * 100)}%</span>` : ""}<span>${esc(d.model)}</span><span>${link(hashscan("topic", H.hcsTopicId), `HCS #${seq}`)}</span>${trade}</div>
         </div>
-      </li>`;
-    })
-    .join("") || '<li class="err">No decisions yet.</li>';
+      </details>`;
+      })
+      .join("") || '<p class="empty">No decisions yet.</p>';
   for (const b of $("filters").querySelectorAll("button")) {
-    const c = b.querySelector(".count") ?? b.appendChild(Object.assign(document.createElement("span"), { className: "count" }));
+    const c = b.querySelector(".c") ?? b.appendChild(Object.assign(document.createElement("span"), { className: "c" }));
     c.textContent = counts[b.dataset.f];
   }
-  // Offer the toggle only where the clamp actually cut the reasoning.
-  for (const p of $("log-body").querySelectorAll(".entry:not(.open) .why")) if (p.scrollHeight <= p.clientHeight + 1) p.nextElementSibling?.matches("button.more") && p.nextElementSibling.remove();
   applyFilter();
   drawLeash();
-  drawReceipts();
+  drawQuote();
+  drawRefusals();
 }
 
 // ---------------------------------------------------------------- Ethereum treasury
@@ -425,23 +415,18 @@ async function renderTreasury() {
     .join("; ");
   $("treasury-body").innerHTML = `
     <div class="flow">
-      <div class="flow-step"><span class="k-lbl">Owner</span><div class="who mono">${link(blockscout("address", S.owner), short(S.owner))}</div><div class="s">signs every payout</div></div>
-      <div class="flow-arrow">${icon("arrow")}</div>
-      <div class="flow-step"><span class="k-lbl">Agent</span><div class="who mono">${link(blockscout("address", S.agent), short(S.agent))}</div><div class="s">may only broadcast what the owner signed</div></div>
-      <div class="flow-arrow">${icon("arrow")}</div>
-      <div class="flow-step acct"><span class="k-lbl">Governed account</span><div class="who mono">${link(blockscout("address", S.account), short(S.account))}</div><div class="s">Bloxchain BasicAccount, official factory. Allows ${whitelist} only.</div></div>
+      <div><div class="who">The owner signs</div><p>${link(blockscout("address", S.owner), short(S.owner))} signs every payout.</p></div>
+      <div><div class="who">The agent broadcasts</div><p>${link(blockscout("address", S.agent), short(S.agent))} may only send what the owner signed.</p></div>
+      <div><div class="who">The account checks</div><p>${link(blockscout("address", S.account), short(S.account))}, a Bloxchain BasicAccount from the official factory, allows ${whitelist} only.</p></div>
     </div>
-    <div class="tre-grid">
-      <div class="bal">
-        <div class="tile"><span class="k-lbl">tUSD · whitelisted</span><span class="big">${usd(Number(formatUnits(usdBal, 6)))}</span><span class="s">${link(blockscout("token", S.tUSD), short(S.tUSD))}</span></div>
-        <div class="tile"><span class="k-lbl">tJUNK · not whitelisted</span><span class="big">${Number(formatUnits(junkBal, 18)).toLocaleString()}</span><span class="s">stuck until the owner allows it</span></div>
-      </div>
-      <div class="tests">
-        <div class="test"><span class="d">Owner signs a tUSD payout, agent broadcasts it</span><span class="r"><span class="badge ok">${icon("run")}executed</span>${xlink(blockscout("tx", demo.allowedPayout), "tx")}</span></div>
-        <div class="test"><span class="d">Owner signs a tJUNK payout</span><span class="r"><span class="badge bad">${icon("bad")}refused · <code>TargetNotWhitelisted</code></span>${xlink(blockscout("tx", demo.refusedUnlistedToken), "tx")}</span></div>
-        <div class="test"><span class="d">Agent signs its own payout</span><span class="r"><span class="badge bad">${icon("bad")}refused · <code>SignerNotAuthorized</code></span>${xlink(blockscout("tx", demo.refusedAgentSelfSigned), "tx")}</span></div>
-      </div>
-    </div>`;
+    <div class="balances">
+      <div><div class="v">${usd(Number(formatUnits(usdBal, 6)))}</div><div class="k">${link(blockscout("token", S.tUSD), "tUSD")}, whitelisted</div></div>
+      <div><div class="v">${Number(formatUnits(junkBal, 18)).toLocaleString()}</div><div class="k">tJUNK, not whitelisted: stuck until the owner allows it</div></div>
+    </div>
+    <dl class="ledger">
+      ${row("Allowed", `<span class="v-run">Executed.</span> The owner signed a tUSD payout and the agent broadcast it (${link(blockscout("tx", demo.allowedPayout), "Blockscout")}).`)}
+      ${row("Refused", `<span class="v-bad">Two attempts</span>, listed under <a href="#refusals">Refused on chain</a>: a payout of a token off the whitelist, and a payout the agent signed itself.`)}
+    </dl>`;
 }
 
 // ---------------------------------------------------------------- theme
@@ -455,13 +440,13 @@ $("theme").addEventListener("click", () => {
 
 // ---------------------------------------------------------------- run
 
-const safe = (fn, el) => fn().catch((e) => { console.error(e); if (el) $(el).innerHTML = `<div class="err">Could not load: ${esc(e.shortMessage ?? e.message)}</div>`; });
+const safe = (fn, el) => fn().catch((e) => { console.error(e); if (el) $(el).innerHTML = `<p class="err">Could not load: ${esc(e.shortMessage ?? e.message)}</p>`; });
 async function refreshHedera() {
   await safe(renderRulesAndMarket, "budget");
   await safe(renderLog, "log-body");
   await safe(renderPending, "pending-body");
 }
-drawReceipts();
+drawRefusals();
 safe(renderIdentity, "ens-body");
 safe(renderTreasury, "treasury-body");
 refreshHedera();
