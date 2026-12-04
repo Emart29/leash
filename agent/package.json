@@ -7,9 +7,13 @@
     "topic": "tsx src/createTopic.ts",
     "approve": "tsx src/owner.ts",
     "typecheck": "tsc --noEmit",
-    "mover": "tsx src/mover.ts"
+    "mover": "tsx src/mover.ts",
+    "treasury:setup": "tsx src/treasury/setup.ts",
+    "payout": "tsx src/treasury/payout.ts"
   },
   "dependencies": {
+    "@bloxchain/contracts": "2.0.0",
+    "@bloxchain/sdk": "2.0.2",
     "@google/genai": "^3.7.0",
     "@hashgraph/sdk": "^2.81.0",
     "viem": "^2.58.8"
