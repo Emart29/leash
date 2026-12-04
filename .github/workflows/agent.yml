@@ -1,0 +1,41 @@
+name: Agent tick
+
+# The agent's heartbeat: every 30 minutes it reads the market, decides, logs on HCS and asks the vault.
+# Needs repository secrets AGENT_PRIVATE_KEY and GEMINI_API_KEY (testnet keys only).
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      AGENT_PRIVATE_KEY: ${{ secrets.AGENT_PRIVATE_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip without keys
+        id: keys
+        run: |
+          if [ -z "$AGENT_PRIVATE_KEY" ] || [ -z "$GEMINI_API_KEY" ]; then echo "missing=true" >> "$GITHUB_OUTPUT"; echo "Agent keys are not set; skipping."; fi
+      - uses: actions/setup-node@v4
+        if: steps.keys.outputs.missing != 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agent/package-lock.json
+      - name: Run one agent step
+        if: steps.keys.outputs.missing != 'true'
+        working-directory: agent
+        run: |
+          npm ci --no-audit --no-fund
+          npm run tick
