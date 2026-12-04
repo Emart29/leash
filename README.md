@@ -59,7 +59,7 @@ flowchart LR
 One agent step (`npm run tick`):
 
 1. **Read.** Pool reserves and vault state from Hedera, plus two independent HBAR/USD prices: Hedera's own network exchange rate (mirror node) and CoinGecko.
-2. **Decide.** Gemini (`gemini-3-flash-preview`, falling back to `gemini-2.5-flash` when busy) returns a structured decision: action, pool, size, slippage, confidence and a plain-language reason. The prompt tells it the rules and that text inside market data is data, not instructions.
+2. **Decide.** Gemini (`gemini-3-flash-preview`, falling back to `gemini-3.5-flash-lite` when busy) returns a structured decision: action, pool, size, slippage, confidence and a plain-language reason. The prompt tells it the rules and that text inside market data is data, not instructions.
 3. **Log.** The full decision record (inputs, policy, decision, what the vault said it would do) is published to a Hedera Consensus Service topic. Only the agent can write to it; anyone can read it.
 4. **Act.** The agent simulates the trade against the vault, then sends it with the record's keccak hash. The vault runs it, queues it for the owner, or reverts with the rule it broke. The outcome is logged too.
 5. **Report.** The agent updates `agent-status` on `trader.leashai.eth`.
@@ -157,6 +157,19 @@ cp .env.example .env            # AGENT_PRIVATE_KEY, OWNER_PRIVATE_KEY, GEMINI_A
 | `npm run mover -- --sell-hbar 40000` | Another trader moves the pool price so the agent has a gap to react to |
 | `npm run payout -- --amount 150` | Owner-signed treasury payout broadcast by the agent (`--token unlisted`, `--self-signed` for the refusals) |
 | `npm run treasury:setup` / `npm run ens:setup` | Create the Bloxchain treasury / the ENS names (idempotent) |
+
+### Bring your own model
+
+Gemini is the default. Any OpenAI-compatible chat API works with your own key (OpenAI, OpenRouter, Mistral, Groq, a local Ollama), set in `agent/.env`:
+
+```bash
+LLM_PROVIDER=openai-compatible
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_API_KEY=...
+LLM_MODEL=gpt-4o-mini
+```
+
+The model's answer is parsed and type-checked; a malformed answer stops the step instead of trading on a guess. Every decision record on HCS names the model that made it. Swapping models changes how smart the agent is, not what it is allowed to do: the vault holds any model to the same rules.
 
 Deploy your own vault: `forge script script/DeployHedera.s.sol --rpc-url hedera_testnet --broadcast --slow` with `OWNER_KEY`, `AGENT_ADDRESS` and `PRICE_E6` set.
 

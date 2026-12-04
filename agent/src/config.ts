@@ -37,5 +37,7 @@ export const env = {
   ownerKey: () => requireEnv("OWNER_PRIVATE_KEY") as Hex,
   geminiKey: () => requireEnv("GEMINI_API_KEY"),
   geminiModel: process.env.GEMINI_MODEL ?? "gemini-3-flash-preview",
+  llmProvider: (process.env.LLM_PROVIDER ?? "gemini") as "gemini" | "openai-compatible",
+  llm: () => ({ baseUrl: requireEnv("LLM_BASE_URL"), apiKey: process.env.LLM_API_KEY ?? "", model: requireEnv("LLM_MODEL") }),
   topicId: () => process.env.HCS_TOPIC_ID ?? deployment.hcsTopicId ?? requireEnv("HCS_TOPIC_ID"),
 };
