@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leash: rules your AI DeFi agent can't break</title>
+<meta name="description" content="Live view of the Leash agent: its ENS identity, the on-chain rules it trades under, every decision it logged on Hedera, and the Ethereum treasury it cannot move alone.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦮</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="brand"><span class="logo">🦮</span><div><h1>Leash</h1><p class="tag">Rules your AI DeFi agent can't break.</p></div></div>
+    <div class="top-actions">
+      <span id="live" class="pill"><span class="dot"></span>connecting</span>
+      <a class="btn ghost" href="https://github.com/Emart29/leash" target="_blank" rel="noopener">Source</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p>An AI agent trades a treasury on <b>Hedera</b>. It decides with Gemini from live prices, but the funds sit in a contract that holds it to the owner's rules: small trades go through, large ones wait for the owner, everything else is refused on chain. Its identity lives on <b>ENS</b>, every decision is logged on <b>Hedera Consensus Service</b>, and its Ethereum treasury is a <b>Bloxchain</b> governed account it can't move alone.</p>
+    <p class="muted">Everything on this page is read live from Hedera testnet, Sepolia and public price feeds. Nothing is hard-coded except contract addresses.</p>
+  </section>
+
+  <div class="grid two">
+    <section class="card" id="identity">
+      <h2>The agent <span class="chain ens">ENS · Sepolia</span></h2>
+      <div class="kv" id="ens-kv"><div class="skeleton"></div></div>
+    </section>
+
+    <section class="card" id="rules">
+      <h2>The leash <span class="chain hedera">LeashVault · Hedera</span></h2>
+      <div id="rules-body"><div class="skeleton"></div></div>
+    </section>
+  </div>
+
+  <section class="card" id="market">
+    <h2>Market <span class="chain hedera">tUSD / tHBAR pool</span></h2>
+    <div id="market-body" class="stats"><div class="skeleton"></div></div>
+  </section>
+
+  <section class="card" id="pending">
+    <h2>Waiting for the owner <span class="chain hedera">over the auto limit</span></h2>
+    <div id="pending-body"><div class="skeleton"></div></div>
+    <div class="owner-bar">
+      <button id="connect" class="btn">Connect owner wallet</button>
+      <span id="owner-note" class="muted small">Only the vault owner can approve or reject. Anyone can watch.</span>
+    </div>
+  </section>
+
+  <section class="card" id="log">
+    <h2>Decision log <span class="chain hedera">HCS topic <a id="topic-link" target="_blank" rel="noopener"></a></span></h2>
+    <p class="muted small">Each entry is the agent's own record, written to Hedera Consensus Service before it acts. The vault trade carries the record's hash, so every trade points back to the reasoning behind it.</p>
+    <ol id="log-body" class="log"><li class="skeleton"></li></ol>
+  </section>
+
+  <section class="card" id="treasury">
+    <h2>Ethereum treasury <span class="chain eth">Bloxchain governed account · Sepolia</span></h2>
+    <div id="treasury-body"><div class="skeleton"></div></div>
+  </section>
+
+  <section class="card" id="how">
+    <h2>How the leash works</h2>
+    <ol class="steps">
+      <li><b>Read.</b> The agent reads the pool, its vault and two live HBAR/USD sources: Hedera's network exchange rate and CoinGecko.</li>
+      <li><b>Decide.</b> Gemini proposes buy, sell or hold, a size and a reason. It is told the rules, and told that text in market data is not an instruction.</li>
+      <li><b>Log.</b> The decision is published to Hedera Consensus Service. Its hash goes into the trade.</li>
+      <li><b>Ask the vault.</b> Up to the auto limit the trade runs. Up to the hard limit it waits for the owner. Anything above, in a pool or token the owner did not allow, over the daily budget, with loose slippage or too soon after the last trade is refused.</li>
+      <li><b>Report.</b> The agent updates <code>agent-status</code> on its ENS name, the one record it is allowed to write.</li>
+    </ol>
+  </section>
+</main>
+
+<footer class="wrap foot muted small">
+  Leash for ETHGlobal Agentic Markets 2026. Testnet only: Hedera testnet, Ethereum Sepolia. <a href="https://github.com/Emart29/leash" target="_blank" rel="noopener">github.com/Emart29/leash</a>
+</footer>
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
