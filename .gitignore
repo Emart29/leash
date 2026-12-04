@@ -1,6 +1,6 @@
 out/
 cache/
-broadcast/*/31337/
+broadcast/
 node_modules/
 .env
 .env.*

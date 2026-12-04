@@ -1,0 +1,21 @@
+{
+  "network": "hedera-testnet",
+  "chainId": 296,
+  "rpc": "https://testnet.hashio.io/api",
+  "mirrorNode": "https://testnet.mirrornode.hedera.com",
+  "explorer": "https://hashscan.io/testnet",
+  "owner": "0xe61bed344a54fe58bc39d3ac65bb4d394aae7898",
+  "ownerAccountId": "0.0.11691496",
+  "agent": "0x4edA89B2Fd85f074f4F4ca37c51867688Fc5d7d0",
+  "agentAccountId": "0.0.11725559",
+  "tUSD": "0xF7FDE6b7bf454AAe0550170e4f5C7F6AC00C322f",
+  "tHBAR": "0x339265B65f05023ec8BEd00649c4c551BAD809cf",
+  "pool": "0x54C3441A6C08C00Df3C3736d71FAEbB98D0e322D",
+  "unlistedPool": "0xcE557DEa8278646E871c0defa685E9FAd73325A7",
+  "vault": "0xAf7A491F233CcCE5537e036aECdFEE7412154Fec",
+  "policy": {
+    "maxSlippageBps": 100,
+    "cooldownSeconds": 60,
+    "tUSD": { "autoLimit": "25", "hardLimit": "250", "dailyCap": "500" }
+  }
+}
