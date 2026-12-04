@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit",
     "mover": "tsx src/mover.ts",
     "treasury:setup": "tsx src/treasury/setup.ts",
-    "payout": "tsx src/treasury/payout.ts"
+    "payout": "tsx src/treasury/payout.ts",
+    "ens:setup": "tsx src/ens/setup.ts",
+    "ens:scope-test": "tsx src/ens/scopeTest.ts"
   },
   "dependencies": {
     "@bloxchain/contracts": "2.0.0",

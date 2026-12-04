@@ -6,6 +6,7 @@ import { poolAbi, vaultAbi } from "./abi.js";
 import { HBAR_DECIMALS, USD_DECIMALS, publicClient, snapshot } from "./market.js";
 import { decide, type Decision } from "./brain.js";
 import { publishMessage } from "./hcs.js";
+import { setAgentStatus } from "./ens/status.js";
 
 /// One agent step: read the market, let Gemini decide, publish the decision on HCS, then ask the vault to trade.
 /// Demo flags replay a scenario on purpose and are written into the record as an operator override:
@@ -100,6 +101,16 @@ const decisionHash = keccak256(stringToHex(message));
 const logged = await publishMessage(message);
 console.log(`logged on HCS ${env.topicId()} #${logged.sequence} (${logged.consensusAt}) hash ${decisionHash}`);
 console.log("vault says:", expected);
+
+// Publish the latest decision on the agent's ENS name (trader.leashai.eth, key agent-status). Best effort.
+try {
+  const ensTx = await setAgentStatus(
+    JSON.stringify({ at: logged.consensusAt, action: decision.action, amountUsd: decision.amountUsd, vault: expected, hcs: `${env.topicId()}#${logged.sequence}` }),
+  );
+  if (ensTx) console.log(`ENS agent-status updated: ${ensTx}`);
+} catch (e) {
+  console.warn("ENS status update skipped:", (e as Error).message.split("\n")[0]);
+}
 
 if (intent && (!expected.startsWith("refused") || flags["send-refused"])) {
   const hash = await wallet.writeContract({

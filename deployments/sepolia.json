@@ -21,5 +21,21 @@
       "refusedUnlistedToken": "0x6f365462a3aae4cbc53e37c65da8d61eb85c0daea7766c09663ca3e3f0337902",
       "refusedAgentSelfSigned": "0xe86899ba13d4dd5970aab81c34cf21fa02f779d55d8c8dd11f4087534e1c365b"
     }
+  },
+  "ens": {
+    "erc8004AgentId": "11593",
+    "erc8004RegisterTx": "0x959ddcf41e17424ee2e61f55f36f04dd403803563431fe1029d289c047101d32",
+    "resolver": "0x69BC33842Dac7532c7C975d21037061995a9D4a1",
+    "resolverDeployTx": "0xd9021021aa65ddb35844a006fc9d5f3e7aa354abd17679d3a0001d7b92d14a39",
+    "registerTx": "0x2f03c6b4642c85f7563fc2a68ffcc3c3167d574b5736ae690912e2ba929411ad",
+    "delegateTx": "0x8d893cf69a6e027208b3e0806f5716b51a6b85b183aa842315a9f62864fec4b6",
+    "scopeTest": {
+      "allowedStatusWrite": "0x9a805faa3e3bac570d207d71bea1f8b11acc2e91a7d45819abed33a1d742a611",
+      "refusedDescriptionWrite": "0x81a96bd85c01825eeb781870cece78030ddbe21d07d748119a1d6ac59d720a7f"
+    },
+    "root": "leashai.eth",
+    "trader": "trader.leashai.eth",
+    "treasury": "treasury.leashai.eth",
+    "erc8004Registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e"
   }
 }
