@@ -1,10 +1,10 @@
 name: Agent tick
 
-# The agent's heartbeat: every 30 minutes it reads the market, decides, logs on HCS and asks the vault.
+# The agent's heartbeat: every hour it reads the market, decides, logs on HCS and asks the vault.
 # Needs repository secrets AGENT_PRIVATE_KEY and GEMINI_API_KEY (testnet keys only).
 on:
   schedule:
-    - cron: "17,47 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:

@@ -64,7 +64,7 @@ One agent step (`npm run tick`):
 4. **Act.** The agent simulates the trade against the vault, then sends it with the record's keccak hash. The vault runs it, queues it for the owner, or reverts with the rule it broke. The outcome is logged too.
 5. **Report.** The agent updates `agent-status` on `trader.leashai.eth`.
 
-A [GitHub Actions schedule](.github/workflows/agent.yml) runs this step every 30 minutes, so the live demo keeps making real decisions.
+A [GitHub Actions schedule](.github/workflows/agent.yml) runs this step every hour, so the live demo keeps making real decisions.
 
 ```mermaid
 sequenceDiagram
